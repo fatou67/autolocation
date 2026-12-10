@@ -167,17 +167,17 @@ export default function Catalogue() {
       <div className="bg-[#0d1526] border-b border-[#1e2d45] px-4 md:px-8 py-4">
         <div className="flex items-center justify-between max-w-6xl mx-auto">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-red-600 rounded flex items-center justify-center">
+            <div className="w-9 h-9 bg-amber-500 rounded-lg flex items-center justify-center">
               <Car size={18} className="text-white" />
             </div>
             <div>
               <h1 className="text-white font-bold text-base">AutoLocation</h1>
-              <p className="text-gray-500 text-xs">Location de véhicules au Sénégal</p>
+              <p className="text-gray-500 text-xs">Location de voitures</p>
             </div>
           </div>
           <a
             href="/login"
-            className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-xs px-4 py-2 rounded transition-colors font-medium"
+            className="border border-white/20 hover:bg-white/10 text-white text-xs px-4 py-2 rounded-full transition-colors font-medium"
           >
             Connexion
           </a>
@@ -187,10 +187,10 @@ export default function Catalogue() {
       {/* Hero */}
       <div className="bg-gradient-to-br from-[#0d1526] to-[#1a2745] px-4 md:px-8 py-12 text-center">
         <h2 className="text-white text-2xl md:text-4xl font-bold mb-3">
-          Louez votre véhicule idéal
+          Trouvez votre voiture
         </h2>
         <p className="text-gray-400 text-sm max-w-md mx-auto">
-          Choisissez parmi nos véhicules disponibles et réservez en quelques clics. Paiement et remise des clés à convenir avec nous.
+          Choisissez un véhicule et envoyez votre demande. On vous rappelle pour confirmer et fixer la remise des clés.
         </p>
       </div>
 
@@ -202,34 +202,34 @@ export default function Catalogue() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="🔍 Rechercher une voiture..."
-              className="w-full bg-[#0d1526] border border-[#1e2d45] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
+              placeholder="Marque ou modèle"
+              className="w-full bg-[#0d1526] border border-[#1e2d45] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-amber-500"
             />
           </div>
-          <div className="flex flex-col gap-1 w-full md:w-72">
+                   <div className="flex flex-col gap-1 w-full md:w-72">
             <div className="flex justify-between text-xs text-gray-400">
               <span>Prix max</span>
-              <span className="text-green-400 font-bold">{formatPrix(prixMax)}/jour</span>
+              <span className="text-amber-400 font-bold">{formatPrix(prixMax)}/jour</span>
             </div>
             <input
               type="range"
-              min="30000"
-              max="50000"
-              step="30000"
+              min="10000"
+              max="200000"
+              step="5000"
               value={prixMax}
               onChange={(e) => setPrixMax(Number(e.target.value))}
-              className="w-full accent-blue-600"
+              className="w-full accent-amber-500"
             />
             <div className="flex justify-between text-xs text-gray-600">
-              <span>30 000 FCFA</span>
-              <span>50 000 FCFA</span>
+              <span>10 000 FCFA</span>
+              <span>200 000 FCFA</span>
             </div>
           </div>
           <button
             onClick={() => { setSearch(''); setPrixMax(50000) }}
             className="text-gray-400 hover:text-white text-xs border border-[#1e2d45] px-3 py-2 rounded-lg transition-colors whitespace-nowrap"
           >
-            Réinitialiser
+            Effacer
           </button>
         </div>
       </div>
@@ -254,7 +254,7 @@ export default function Catalogue() {
           <div className="text-center text-gray-600 py-20"></div>
         ) : vehiculesFiltres.length === 0 ? (
           <div className="text-center text-gray-600 py-20">
-            Aucun véhicule trouvé avec ces critères.
+            Aucune voiture ne correspond à votre recherche.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -263,7 +263,7 @@ export default function Catalogue() {
               const avisDuVehicule = avis.filter(a => a.vehicule_id === v.id)
               const galerie = photosGalerie[v.id] || []
               return (
-                <div key={v.id} className="bg-[#111e35] border border-[#1e2d45] rounded-xl overflow-hidden hover:border-blue-600/50 hover:shadow-lg transition-all">
+                <div key={v.id} className="bg-[#111e35] border border-[#1e2d45] rounded-xl overflow-hidden hover:border-amber-500/50 hover:shadow-lg transition-all">
                   <div className="h-44 bg-[#1a2745] overflow-hidden relative">
                     {galerie.length > 0 ? (
                       <div className="flex h-full">
@@ -304,13 +304,13 @@ export default function Catalogue() {
                       <p className="text-gray-400 text-xs mb-3 leading-relaxed">{v.description}</p>
                     )}
                     <div className="flex items-center justify-between mt-3 gap-2">
-                      <span className="text-green-400 font-bold text-base">
+                      <span className="text-amber-400 font-bold text-base">
                         {formatPrix(v.tarif_journalier)}
                         <span className="text-gray-500 text-xs font-normal">/jour</span>
                       </span>
                       <button
                         onClick={() => setSelected(v)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                        className="bg-amber-500 hover:bg-amber-400 text-[#0b1020] px-4 py-2 rounded-full text-sm font-semibold transition-colors"
                       >
                         Réserver
                       </button>
@@ -321,9 +321,9 @@ export default function Catalogue() {
                         <span className="text-gray-400 text-xs font-medium">Avis clients</span>
                         <button
                           onClick={() => setShowAvisForm(showAvisForm === v.id ? null : v.id)}
-                          className="text-blue-400 hover:text-blue-300 text-xs transition-colors"
+                          className="text-amber-400 hover:text-amber-300 text-xs transition-colors"
                         >
-                          + Laisser un avis
+                          Donner mon avis
                         </button>
                       </div>
                       {avisDuVehicule.slice(0, 2).map((a) => (
@@ -342,7 +342,7 @@ export default function Catalogue() {
                             value={formAvis.nom}
                             onChange={(e) => setFormAvis({ ...formAvis, nom: e.target.value })}
                             placeholder="Votre nom (ex : Aminata Sow)"
-                            className="w-full bg-[#111e35] border border-[#1e2d45] rounded px-2 py-1.5 text-white text-xs outline-none focus:border-blue-600 mb-2"
+                            className="w-full bg-[#111e35] border border-[#1e2d45] rounded px-2 py-1.5 text-white text-xs outline-none focus:border-amber-500 mb-2"
                           />
                           <div className="flex items-center gap-1 mb-2">
                             <span className="text-gray-400 text-xs">Note :</span>
@@ -361,12 +361,12 @@ export default function Catalogue() {
                             onChange={(e) => setFormAvis({ ...formAvis, commentaire: e.target.value })}
                             placeholder="Votre commentaire..."
                             rows={2}
-                            className="w-full bg-[#111e35] border border-[#1e2d45] rounded px-2 py-1.5 text-white text-xs outline-none focus:border-blue-600 resize-none mb-2"
+                            className="w-full bg-[#111e35] border border-[#1e2d45] rounded px-2 py-1.5 text-white text-xs outline-none focus:border-amber-500 resize-none mb-2"
                           />
                           <div className="flex gap-2">
                             <button
                               onClick={() => handleAvis(v.id)}
-                              className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-xs font-medium transition-colors"
+                              className="bg-amber-500 hover:bg-amber-400 text-[#0b1020] px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
                             >
                               Publier
                             </button>
@@ -411,7 +411,7 @@ export default function Catalogue() {
                   value={form.nom}
                   onChange={(e) => setForm({ ...form, nom: e.target.value })}
                   placeholder="Moussa Diop"
-                  className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
+                  className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-amber-500"
                 />
               </div>
               <div>
@@ -421,7 +421,7 @@ export default function Catalogue() {
                   value={form.telephone}
                   onChange={(e) => setForm({ ...form, telephone: e.target.value })}
                   placeholder="+221 77 123 45 67"
-                  className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
+                  className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-amber-500"
                 />
               </div>
               <div>
@@ -431,7 +431,7 @@ export default function Catalogue() {
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="exemple@gmail.com"
-                  className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
+                  className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-amber-500"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -441,7 +441,7 @@ export default function Catalogue() {
                     type="date"
                     value={form.date_debut}
                     onChange={(e) => setForm({ ...form, date_debut: e.target.value })}
-                    className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
+                    className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-amber-500"
                   />
                 </div>
                 <div>
@@ -450,14 +450,14 @@ export default function Catalogue() {
                     type="date"
                     value={form.date_fin}
                     onChange={(e) => setForm({ ...form, date_fin: e.target.value })}
-                    className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
+                    className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-amber-500"
                   />
                 </div>
               </div>
               {jours > 0 && (
                 <div className="bg-[#0d1526] rounded p-3 text-center">
                   <p className="text-gray-400 text-xs">Montant estimé ({jours} jour{jours > 1 ? 's' : ''})</p>
-                  <p className="text-green-400 font-bold text-xl">
+                  <p className="text-amber-400 font-bold text-xl">
                     {formatPrix(jours * selected.tarif_journalier)}
                   </p>
                 </div>
@@ -473,9 +473,9 @@ export default function Catalogue() {
               <button
                 onClick={handleReserver}
                 disabled={saving}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-medium transition-colors disabled:opacity-50"
+                className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-[#0b1020] rounded-full text-sm font-semibold transition-colors disabled:opacity-50"
               >
-                {saving ? 'Envoi…' : 'Confirmer la réservation'}
+                {saving ? 'Envoi…' : 'Envoyer ma demande'}
               </button>
             </div>
           </div>
