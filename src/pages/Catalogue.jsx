@@ -4,6 +4,10 @@ import { supabase } from '../lib/supabase'
 import { Car, X } from 'lucide-react'
 import { envoyerEmailReservation } from '../lib/email'
 
+const WHATSAPP_NUMERO = '221783047941'
+
+const formatPrix = (n) => `${Number(n || 0).toLocaleString('fr-FR')} FCFA`
+
 export default function Catalogue() {
   const [vehicules, setVehicules] = useState([])
   const [loading, setLoading] = useState(true)
@@ -11,7 +15,7 @@ export default function Catalogue() {
   const [form, setForm] = useState({ nom: '', telephone: '', email: '', date_debut: '', date_fin: '' })
   const [success, setSuccess] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [prixMax, setPrixMax] = useState(1000)
+  const [prixMax, setPrixMax] = useState(200000)
   const [search, setSearch] = useState('')
   const [avis, setAvis] = useState([])
   const [formAvis, setFormAvis] = useState({ nom: '', note: 5, commentaire: '' })
@@ -69,7 +73,6 @@ export default function Catalogue() {
     }
     setSaving(true)
 
-    // 1. Chercher ou créer le client
     let clientId = null
     const { data: existing } = await supabase
       .from('clients')
@@ -91,13 +94,11 @@ export default function Catalogue() {
       clientId = newClient?.id
     }
 
-    // 2. Calculer montant
     const days = Math.max(1, Math.ceil(
       (new Date(form.date_fin) - new Date(form.date_debut)) / (1000 * 60 * 60 * 24)
     ))
     const montant = days * (selected.tarif_journalier || 0)
 
-    // 3. Créer la location
     await supabase.from('locations').insert({
       client_id: clientId,
       vehicule_id: selected.id,
@@ -108,7 +109,6 @@ export default function Catalogue() {
       notes: `Réservation en ligne — ${form.nom}`,
     })
 
-    // 4. Envoyer email notification
     await envoyerEmailReservation({
       client: {
         nom: form.nom,
@@ -156,6 +156,10 @@ export default function Catalogue() {
     return avisDuVehicule.reduce((sum, a) => sum + a.note, 0) / avisDuVehicule.length
   }
 
+  const jours = selected && form.date_debut && form.date_fin
+    ? Math.max(1, Math.ceil((new Date(form.date_fin) - new Date(form.date_debut)) / (1000 * 60 * 60 * 24)))
+    : 0
+
   return (
     <div className="min-h-screen bg-[#060c1a]">
 
@@ -168,11 +172,11 @@ export default function Catalogue() {
             </div>
             <div>
               <h1 className="text-white font-bold text-base">AutoLocation</h1>
-              <p className="text-gray-500 text-xs">Location de véhicules</p>
+              <p className="text-gray-500 text-xs">Location de véhicules au Sénégal</p>
             </div>
           </div>
-          
-             <a href="/login"
+          <a
+            href="/login"
             className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-xs px-4 py-2 rounded transition-colors font-medium"
           >
             Connexion
@@ -186,7 +190,7 @@ export default function Catalogue() {
           Louez votre véhicule idéal
         </h2>
         <p className="text-gray-400 text-sm max-w-md mx-auto">
-          Choisissez parmi notre flotte de véhicules disponibles et réservez en quelques clics.
+          Choisissez parmi nos véhicules disponibles et réservez en quelques clics. Paiement et remise des clés à convenir avec nous.
         </p>
       </div>
 
@@ -202,27 +206,27 @@ export default function Catalogue() {
               className="w-full bg-[#0d1526] border border-[#1e2d45] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
             />
           </div>
-          <div className="flex flex-col gap-1 w-full md:w-64">
+          <div className="flex flex-col gap-1 w-full md:w-72">
             <div className="flex justify-between text-xs text-gray-400">
               <span>Prix max</span>
-              <span className="text-green-400 font-bold">{prixMax}£/jour</span>
+              <span className="text-green-400 font-bold">{formatPrix(prixMax)}/jour</span>
             </div>
             <input
               type="range"
-              min="10"
-              max="1000"
-              step="10"
+              min="30000"
+              max="50000"
+              step="30000"
               value={prixMax}
               onChange={(e) => setPrixMax(Number(e.target.value))}
               className="w-full accent-blue-600"
             />
             <div className="flex justify-between text-xs text-gray-600">
-              <span>10£</span>
-              <span>1000£</span>
+              <span>30 000 FCFA</span>
+              <span>50 000 FCFA</span>
             </div>
           </div>
           <button
-            onClick={() => { setSearch(''); setPrixMax(1000) }}
+            onClick={() => { setSearch(''); setPrixMax(50000) }}
             className="text-gray-400 hover:text-white text-xs border border-[#1e2d45] px-3 py-2 rounded-lg transition-colors whitespace-nowrap"
           >
             Réinitialiser
@@ -234,7 +238,7 @@ export default function Catalogue() {
       {success && (
         <div className="max-w-6xl mx-auto px-4 mt-2">
           <div className="bg-green-900/30 border border-green-700/50 rounded-lg px-5 py-4 text-green-400 text-sm text-center">
-            ✅ Votre réservation a été envoyée avec succès ! Nous vous contacterons bientôt.
+            Votre demande de réservation a bien été envoyée. Nous vous contacterons très bientôt par téléphone ou WhatsApp.
             <button onClick={() => setSuccess(false)} className="ml-3 underline text-xs">Fermer</button>
           </div>
         </div>
@@ -247,7 +251,7 @@ export default function Catalogue() {
         </h3>
 
         {loading ? (
-          <div className="text-center text-gray-600 py-20">Chargement…</div>
+          <div className="text-center text-gray-600 py-20"></div>
         ) : vehiculesFiltres.length === 0 ? (
           <div className="text-center text-gray-600 py-20">
             Aucun véhicule trouvé avec ces critères.
@@ -291,7 +295,7 @@ export default function Catalogue() {
                     <h4 className="text-white font-bold text-base mb-1">{v.marque} {v.modele}</h4>
                     <p className="text-gray-500 text-xs mb-2">{v.annee} — {v.immatriculation}</p>
                     <div className="flex items-center gap-1 mb-3">
-                      {[1,2,3,4,5].map((star) => (
+                      {[1, 2, 3, 4, 5].map((star) => (
                         <span key={star} className={star <= Math.round(moyenne) ? 'text-yellow-400 text-sm' : 'text-gray-600 text-sm'}>★</span>
                       ))}
                       <span className="text-gray-500 text-xs ml-1">({avisDuVehicule.length} avis)</span>
@@ -299,9 +303,9 @@ export default function Catalogue() {
                     {v.description && (
                       <p className="text-gray-400 text-xs mb-3 leading-relaxed">{v.description}</p>
                     )}
-                    <div className="flex items-center justify-between mt-3">
-                      <span className="text-green-400 font-bold text-lg">
-                        {v.tarif_journalier}£
+                    <div className="flex items-center justify-between mt-3 gap-2">
+                      <span className="text-green-400 font-bold text-base">
+                        {formatPrix(v.tarif_journalier)}
                         <span className="text-gray-500 text-xs font-normal">/jour</span>
                       </span>
                       <button
@@ -337,12 +341,12 @@ export default function Catalogue() {
                             type="text"
                             value={formAvis.nom}
                             onChange={(e) => setFormAvis({ ...formAvis, nom: e.target.value })}
-                            placeholder="Votre nom"
+                            placeholder="Votre nom (ex : Aminata Sow)"
                             className="w-full bg-[#111e35] border border-[#1e2d45] rounded px-2 py-1.5 text-white text-xs outline-none focus:border-blue-600 mb-2"
                           />
                           <div className="flex items-center gap-1 mb-2">
                             <span className="text-gray-400 text-xs">Note :</span>
-                            {[1,2,3,4,5].map((star) => (
+                            {[1, 2, 3, 4, 5].map((star) => (
                               <button
                                 key={star}
                                 onClick={() => setFormAvis({ ...formAvis, note: star })}
@@ -387,13 +391,13 @@ export default function Catalogue() {
       {/* Modal réservation */}
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-          <div className="bg-[#111e35] border border-[#1e2d45] rounded-xl w-full max-w-md shadow-2xl">
+          <div className="bg-[#111e35] border border-[#1e2d45] rounded-xl w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#1e2d45]">
               <div>
                 <h2 className="text-white font-semibold">
                   Réserver — {selected.marque} {selected.modele}
                 </h2>
-                <p className="text-gray-500 text-xs mt-0.5">{selected.tarif_journalier}£/jour</p>
+                <p className="text-gray-500 text-xs mt-0.5">{formatPrix(selected.tarif_journalier)}/jour</p>
               </div>
               <button onClick={() => setSelected(null)} className="text-gray-400 hover:text-white">
                 <X size={18} />
@@ -401,38 +405,38 @@ export default function Catalogue() {
             </div>
             <div className="px-5 py-4 flex flex-col gap-3">
               <div>
-                <label className="block text-gray-400 text-xs mb-1">Nom complet *</label>
+                <label className="block text-gray-400 text-xs mb-1">Prénom et nom *</label>
                 <input
                   type="text"
                   value={form.nom}
                   onChange={(e) => setForm({ ...form, nom: e.target.value })}
-                  placeholder="Mohamed Dupont"
+                  placeholder="Moussa Diop"
                   className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
                 />
               </div>
               <div>
-                <label className="block text-gray-400 text-xs mb-1">Téléphone *</label>
+                <label className="block text-gray-400 text-xs mb-1">Téléphone (WhatsApp) *</label>
                 <input
                   type="tel"
                   value={form.telephone}
                   onChange={(e) => setForm({ ...form, telephone: e.target.value })}
-                  placeholder="+33 6 00 00 00 00"
+                  placeholder="+221 77 123 45 67"
                   className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
                 />
               </div>
               <div>
-                <label className="block text-gray-400 text-xs mb-1">Email</label>
+                <label className="block text-gray-400 text-xs mb-1">Email (facultatif)</label>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="email@exemple.com"
+                  placeholder="exemple@gmail.com"
                   className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-gray-400 text-xs mb-1">Date début *</label>
+                  <label className="block text-gray-400 text-xs mb-1">Date de début *</label>
                   <input
                     type="date"
                     value={form.date_debut}
@@ -441,7 +445,7 @@ export default function Catalogue() {
                   />
                 </div>
                 <div>
-                  <label className="block text-gray-400 text-xs mb-1">Date fin *</label>
+                  <label className="block text-gray-400 text-xs mb-1">Date de fin *</label>
                   <input
                     type="date"
                     value={form.date_fin}
@@ -450,11 +454,11 @@ export default function Catalogue() {
                   />
                 </div>
               </div>
-              {form.date_debut && form.date_fin && (
+              {jours > 0 && (
                 <div className="bg-[#0d1526] rounded p-3 text-center">
-                  <p className="text-gray-400 text-xs">Montant estimé</p>
+                  <p className="text-gray-400 text-xs">Montant estimé ({jours} jour{jours > 1 ? 's' : ''})</p>
                   <p className="text-green-400 font-bold text-xl">
-                    {Math.max(1, Math.ceil((new Date(form.date_fin) - new Date(form.date_debut)) / (1000 * 60 * 60 * 24))) * selected.tarif_journalier}£
+                    {formatPrix(jours * selected.tarif_journalier)}
                   </p>
                 </div>
               )}
@@ -484,8 +488,8 @@ export default function Catalogue() {
       </div>
 
       {/* Bouton WhatsApp flottant */}
-      
-      <a href="https://wa.me/783047941"
+      <a
+        href={`https://wa.me/${WHATSAPP_NUMERO}`}
         target="_blank"
         rel="noreferrer"
         className="fixed bottom-6 right-6 z-50 bg-green-500 hover:bg-green-600 text-white p-4 rounded-full shadow-xl transition-colors"

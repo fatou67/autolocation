@@ -12,6 +12,18 @@ const STATUS_MAP = {
   reservee: { label: 'Réservée', variant: 'warning' },
 }
 
+const COLONNES = [
+  { label: 'Client' },
+  { label: 'Véhicule' },
+  { label: 'Début', cache: true },
+  { label: 'Fin', cache: true },
+  { label: 'Montant' },
+  { label: 'Statut' },
+  { label: 'Actions' },
+]
+
+const formatPrix = (n) => `${Number(n || 0).toLocaleString('fr-FR')} FCFA`
+
 const empty = {
   client_id: '', vehicule_id: '',
   date_debut: '', date_fin: '',
@@ -28,6 +40,7 @@ export default function Locations() {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(empty)
   const [saving, setSaving] = useState(false)
+  const [erreur, setErreur] = useState('')
 
   const fetchAll = async () => {
     setLoading(true)
@@ -58,25 +71,50 @@ export default function Locations() {
     }
   }, [form.date_debut, form.date_fin, form.vehicule_id])
 
-  const openAdd = () => { setEditing(null); setForm(empty); setModalOpen(true) }
-  const openEdit = (l) => { setEditing(l); setForm({ ...l }); setModalOpen(true) }
+  const openAdd = () => { setEditing(null); setForm(empty); setErreur(''); setModalOpen(true) }
+  const openEdit = (l) => { setEditing(l); setForm({ ...l }); setErreur(''); setModalOpen(true) }
 
   const handleSave = async () => {
+    if (!form.client_id || !form.vehicule_id || !form.date_debut || !form.date_fin) {
+      setErreur('Choisissez un client, un véhicule et les deux dates.')
+      return
+    }
+    if (form.date_fin < form.date_debut) {
+      setErreur('La date de fin doit être après la date de début.')
+      return
+    }
+    setErreur('')
     setSaving(true)
+
     const payload = {
       client_id: form.client_id,
       vehicule_id: form.vehicule_id,
       date_debut: form.date_debut,
       date_fin: form.date_fin,
-      montant_total: form.montant_total,
+      montant_total: Number(form.montant_total) || 0,
       statut: form.statut,
-      notes: form.notes,
+      notes: form.notes || null,
     }
-    if (editing) {
-      await supabase.from('locations').update(payload).eq('id', editing.id)
-    } else {
-      await supabase.from('locations').insert(payload)
+
+    const { error } = editing
+      ? await supabase.from('locations').update(payload).eq('id', editing.id)
+      : await supabase.from('locations').insert(payload)
+
+    if (error) {
+      setSaving(false)
+      setErreur("Enregistrement impossible : " + error.message)
+      return
     }
+
+    // Garde le statut du véhicule cohérent avec la location
+    if (form.statut === 'en_cours') {
+      await supabase.from('vehicules').update({ statut: 'loue' })
+        .eq('id', form.vehicule_id).eq('statut', 'disponible')
+    } else if (form.statut === 'terminee' || form.statut === 'annulee') {
+      await supabase.from('vehicules').update({ statut: 'disponible' })
+        .eq('id', form.vehicule_id).eq('statut', 'loue')
+    }
+
     setSaving(false)
     setModalOpen(false)
     fetchAll()
@@ -97,21 +135,21 @@ export default function Locations() {
   const formatDate = (d) => d ? new Date(d).toLocaleDateString('fr-FR') : '—'
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 md:p-6">
+      <div className="flex items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-white text-xl font-bold">Locations</h1>
           <p className="text-gray-400 text-xs mt-1">Gérez vos contrats de location</p>
         </div>
         <button
           onClick={openAdd}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors"
+          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors flex-shrink-0"
         >
-          <Plus size={16} /> Nouvelle location
+          <Plus size={16} /> <span className="hidden sm:inline">Nouvelle location</span><span className="sm:hidden">Nouvelle</span>
         </button>
       </div>
 
-      <div className="flex items-center gap-2 bg-[#111e35] border border-[#1e2d45] rounded px-3 py-2 mb-5 max-w-xs">
+      <div className="flex items-center gap-2 bg-[#111e35] border border-[#1e2d45] rounded px-3 py-2 mb-5 w-full max-w-xs">
         <Search size={14} className="text-gray-500" />
         <input
           type="text"
@@ -122,12 +160,17 @@ export default function Locations() {
         />
       </div>
 
-      <div className="bg-[#111e35] border border-[#1e2d45] rounded-lg overflow-hidden">
+      <div className="bg-[#111e35] border border-[#1e2d45] rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[#1e2d45]">
-              {['Client', 'Véhicule', 'Début', 'Fin', 'Montant', 'Statut', 'Actions'].map((h) => (
-                <th key={h} className="text-left px-4 py-3 text-gray-500 text-xs font-medium">{h}</th>
+              {COLONNES.map((c) => (
+                <th
+                  key={c.label}
+                  className={`text-left px-3 md:px-4 py-3 text-gray-500 text-xs font-medium whitespace-nowrap ${c.cache ? 'hidden md:table-cell' : ''}`}
+                >
+                  {c.label}
+                </th>
               ))}
             </tr>
           </thead>
@@ -141,7 +184,7 @@ export default function Locations() {
                 const s = STATUS_MAP[l.statut] || { label: l.statut, variant: 'gray' }
                 return (
                   <tr key={l.id} className="border-b border-[#1e2d45] hover:bg-[#1a2745] transition-colors">
-                    <td className="px-4 py-3">
+                    <td className="px-3 md:px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 bg-blue-600/20 rounded-full flex items-center justify-center flex-shrink-0">
                           <span className="text-blue-400 text-xs font-bold">
@@ -151,20 +194,20 @@ export default function Locations() {
                         <span className="text-white">{l.clients?.prenom} {l.clients?.nom}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 md:px-4 py-3">
                       <span className="text-gray-300">{l.vehicules?.marque} {l.vehicules?.modele}</span>
                       <br /><span className="text-gray-600 text-xs">{l.vehicules?.immatriculation}</span>
                     </td>
-                    <td className="px-4 py-3 text-gray-300">{formatDate(l.date_debut)}</td>
-                    <td className="px-4 py-3 text-gray-300">{formatDate(l.date_fin)}</td>
-                    <td className="px-4 py-3 text-green-400 font-medium">{l.montant_total}£</td>
-                    <td className="px-4 py-3"><Badge label={s.label} variant={s.variant} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => openEdit(l)} className="text-gray-400 hover:text-blue-400 transition-colors p-1">
+                    <td className="px-4 py-3 text-gray-300 hidden md:table-cell">{formatDate(l.date_debut)}</td>
+                    <td className="px-4 py-3 text-gray-300 hidden md:table-cell">{formatDate(l.date_fin)}</td>
+                    <td className="px-3 md:px-4 py-3 text-green-400 font-medium whitespace-nowrap">{formatPrix(l.montant_total)}</td>
+                    <td className="px-3 md:px-4 py-3"><Badge label={s.label} variant={s.variant} /></td>
+                    <td className="px-3 md:px-4 py-3">
+                      <div className="flex items-center gap-1 md:gap-2">
+                        <button onClick={() => openEdit(l)} className="text-gray-400 hover:text-blue-400 transition-colors p-1" title="Modifier">
                           <Pencil size={14} />
                         </button>
-                        <button onClick={() => handleDelete(l.id)} className="text-gray-400 hover:text-red-400 transition-colors p-1">
+                        <button onClick={() => handleDelete(l.id)} className="text-gray-400 hover:text-red-400 transition-colors p-1" title="Supprimer">
                           <Trash2 size={14} />
                         </button>
                         <ContratPDF location={l} />
@@ -179,11 +222,16 @@ export default function Locations() {
       </div>
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Modifier la location' : 'Nouvelle location'}>
-        <div className="grid grid-cols-2 gap-4">
+        {erreur && (
+          <div className="bg-red-900/30 border border-red-700/50 rounded px-3 py-2 text-red-400 text-xs mb-4">
+            {erreur}
+          </div>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-gray-400 text-xs mb-1">Client</label>
+            <label className="block text-gray-400 text-xs mb-1">Client *</label>
             <select
-              value={form.client_id}
+              value={form.client_id || ''}
               onChange={(e) => setForm({ ...form, client_id: e.target.value })}
               className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
             >
@@ -194,9 +242,9 @@ export default function Locations() {
             </select>
           </div>
           <div>
-            <label className="block text-gray-400 text-xs mb-1">Véhicule</label>
+            <label className="block text-gray-400 text-xs mb-1">Véhicule *</label>
             <select
-              value={form.vehicule_id}
+              value={form.vehicule_id || ''}
               onChange={(e) => setForm({ ...form, vehicule_id: e.target.value })}
               className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
             >
@@ -207,28 +255,29 @@ export default function Locations() {
             </select>
           </div>
           <div>
-            <label className="block text-gray-400 text-xs mb-1">Date de début</label>
+            <label className="block text-gray-400 text-xs mb-1">Date de début *</label>
             <input
               type="date"
-              value={form.date_debut}
+              value={form.date_debut || ''}
               onChange={(e) => setForm({ ...form, date_debut: e.target.value })}
               className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
             />
           </div>
           <div>
-            <label className="block text-gray-400 text-xs mb-1">Date de fin</label>
+            <label className="block text-gray-400 text-xs mb-1">Date de fin *</label>
             <input
               type="date"
-              value={form.date_fin}
+              value={form.date_fin || ''}
               onChange={(e) => setForm({ ...form, date_fin: e.target.value })}
               className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
             />
           </div>
           <div>
-            <label className="block text-gray-400 text-xs mb-1">Montant total (£)</label>
+            <label className="block text-gray-400 text-xs mb-1">Montant total (FCFA)</label>
             <input
               type="number"
-              value={form.montant_total}
+              inputMode="numeric"
+              value={form.montant_total ?? ''}
               onChange={(e) => setForm({ ...form, montant_total: e.target.value })}
               placeholder="Calculé automatiquement"
               className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
@@ -253,7 +302,7 @@ export default function Locations() {
             value={form.notes || ''}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
             rows={2}
-            placeholder="Remarques sur la location..."
+            placeholder="Remarques sur la location (caution, point de remise des clés...)"
             className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600 resize-none"
           />
         </div>

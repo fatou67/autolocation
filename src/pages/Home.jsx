@@ -2,31 +2,33 @@ import { useState, useEffect } from 'react'
 import { Search } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
+const formatPrix = (n) => `${Number(n || 0).toLocaleString('fr-FR')} FCFA`
+
 const articles = [
   {
     id: 1,
     title: 'Nouveaux véhicules disponibles',
-    desc: 'De nouveaux modèles récents rejoignent notre flotte afin de vous offrir plus de confort et de sécurité.',
-    date: '10 juin 2026',
+    desc: 'De nouveaux modèles récents rejoignent notre flotte afin de vous offrir plus de confort et de sécurité sur les routes du Sénégal.',
+    date: '1 décembre 2026',
   },
   {
     id: 2,
-    title: 'Mise à jour conditions de location',
-    desc: 'Consultez les nouvelles modalités d\'assurance et de caution pour toutes les catégories de véhicules.',
-    date: '5 juin 2026',
+    title: 'Conditions de location mises à jour',
+    desc: 'Caution, assurance, kilométrage : consultez les nouvelles modalités applicables à toutes les catégories de véhicules.',
+    date: '20 novembre 2026',
   },
   {
     id: 3,
-    title: 'Offre spéciale été 2026',
-    desc: 'Profitez de tarifs préférentiels sur les locations longue durée du 15 juin au 15 septembre.',
-    date: '1 juin 2026',
+    title: 'Offre spéciale fêtes de fin d\'année',
+    desc: 'Profitez de tarifs préférentiels sur les locations de plusieurs jours pour vos déplacements en famille.',
+    date: '15 novembre 2026',
   },
 ]
 
 const reviews = [
-  { id: 1, initial: 'A', color: 'bg-blue-600', text: 'L\'application est très intuitive. J\'apprécie particulièrement la clarté du tableau de bord.' },
-  { id: 2, initial: 'F', color: 'bg-green-600', text: 'Interface moderne et agréable. La gestion des locations est simple et efficace.' },
-  { id: 3, initial: 'I', color: 'bg-purple-600', text: 'Très bonne expérience utilisateur. Tout est centralisé et sécurisé. Je recommande sans hésiter.' },
+  { id: 1, initial: 'A', color: 'bg-blue-600', nom: 'Aminata S.', text: 'Application très simple à utiliser. Je vois mes locations et mes revenus en un coup d\'œil.' },
+  { id: 2, initial: 'I', color: 'bg-green-600', nom: 'Ibrahima D.', text: 'Interface moderne et agréable. La gestion des clients et des contrats est rapide.' },
+  { id: 3, initial: 'F', color: 'bg-purple-600', nom: 'Fatima N.', text: 'Tout est centralisé et sécurisé. Les clients réservent directement depuis leur téléphone.' },
 ]
 
 export default function Home() {
@@ -43,7 +45,7 @@ export default function Home() {
           supabase.from('locations').select('*', { count: 'exact', head: true }),
           supabase.from('locations').select('montant_total'),
         ])
-        const totalRevenu = revData?.reduce((sum, r) => sum + (r.montant_total || 0), 0) || 0
+        const totalRevenu = revData?.reduce((sum, r) => sum + (Number(r.montant_total) || 0), 0) || 0
         setStats({ vehicules: vCount || 0, clients: cCount || 0, locations: lCount || 0, revenus: totalRevenu })
       } catch (e) {
         console.error(e)
@@ -64,14 +66,14 @@ export default function Home() {
           Bienvenue sur votre tableau de bord AutoLocation.<br />
           Ici, gérez vos réservations en un clin d'œil,<br />
           consultez l'état de vos locations et accédez à vos documents en toute sécurité.<br />
-          Prenez le volant de votre expérience, tout est sous contrôle.
+          Prenez le volant de votre activité, tout est sous contrôle.
         </p>
         <div className="flex w-full max-w-sm">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="search"
+            placeholder="Rechercher..."
             className="flex-1 bg-white text-gray-800 px-3 py-2 text-sm outline-none rounded-l"
           />
           <button className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-r transition-colors">
@@ -99,7 +101,10 @@ export default function Home() {
         </div>
         <div className="bg-gray-900 p-4 md:p-5 flex flex-col gap-1">
           <p className="text-white/80 text-xs md:text-sm font-medium">Revenus</p>
-          <p className="text-white text-3xl md:text-4xl font-bold">{loading ? '…' : `${stats.revenus}£`}</p>
+          <p className="text-white text-xl md:text-2xl font-bold leading-tight pt-1">
+            {loading ? '…' : formatPrix(stats.revenus)}
+          </p>
+          <p className="text-white/60 text-xs">Total des locations</p>
         </div>
       </div>
 
@@ -112,19 +117,13 @@ export default function Home() {
             Vue d'ensemble en temps réel
           </h2>
           <p className="text-gray-400 text-xs text-center max-w-lg mx-auto leading-relaxed mb-5">
-            Consultez l'état de vos réservations et vos statistiques personnelles dans une interface épurée et transparente. Toutes vos informations essentielles, présentées avec clarté.
+            Consultez l'état de vos réservations et vos statistiques dans une interface épurée et transparente. Toutes vos informations essentielles, présentées avec clarté.
           </p>
-
-          {/* Image voitures */}
           <div className="w-full h-48 md:h-64 rounded-lg overflow-hidden border border-[#1e2d45]">
             <img
-              src="/hero-image.jpg"
+              src="/affiche_voiture.jpeg"
               alt="Flotte de véhicules"
               className="w-full h-full object-cover object-center"
-              onError={(e) => {
-                e.target.style.display = 'none'
-                e.target.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;gap:40px;background:#1a2745"><span style="font-size:70px">🚙</span><span style="font-size:80px">🚗</span><span style="font-size:70px">🏎️</span></div>'
-              }}
             />
           </div>
         </div>
@@ -135,7 +134,7 @@ export default function Home() {
             Articles & actualités
           </h3>
           <p className="text-gray-400 text-xs text-center mb-5">
-            Découvrez les dernières informations, conseils et annonces pour optimiser votre expérience avec AutoLocation.
+            Découvrez les dernières informations, conseils et annonces pour optimiser votre activité avec AutoLocation.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {articles.map((a) => (
@@ -162,8 +161,11 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {reviews.map((r) => (
               <div key={r.id} className="bg-[#1a2745] border border-[#1e2d45] rounded-lg p-4">
-                <div className={`w-8 h-8 rounded-full ${r.color} flex items-center justify-center text-white text-xs font-bold mb-3`}>
-                  {r.initial}
+                <div className="flex items-center gap-2 mb-3">
+                  <div className={`w-8 h-8 rounded-full ${r.color} flex items-center justify-center text-white text-xs font-bold`}>
+                    {r.initial}
+                  </div>
+                  <span className="text-gray-200 text-xs font-medium">{r.nom}</span>
                 </div>
                 <p className="text-gray-400 text-xs leading-relaxed">{r.text}</p>
               </div>

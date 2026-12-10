@@ -11,6 +11,18 @@ const STATUS_MAP = {
   hors_service: { label: 'Hors service', variant: 'danger' },
 }
 
+const COLONNES = [
+  { label: 'Photo' },
+  { label: 'Véhicule' },
+  { label: 'Immatriculation', cache: true },
+  { label: 'Année', cache: true },
+  { label: 'Tarif/jour' },
+  { label: 'Statut' },
+  { label: 'Actions' },
+]
+
+const formatPrix = (n) => `${Number(n || 0).toLocaleString('fr-FR')} FCFA`
+
 const empty = { marque: '', modele: '', annee: '', immatriculation: '', statut: 'disponible', tarif_journalier: '', description: '', photo_url: '' }
 
 export default function Vehicules() {
@@ -24,6 +36,7 @@ export default function Vehicules() {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(empty)
   const [saving, setSaving] = useState(false)
+  const [erreur, setErreur] = useState('')
   const [photoFile, setPhotoFile] = useState(null)
   const [photoPreview, setPhotoPreview] = useState(null)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
@@ -50,6 +63,7 @@ export default function Vehicules() {
   const openAdd = () => {
     setEditing(null)
     setForm(empty)
+    setErreur('')
     setPhotoFile(null)
     setPhotoPreview(null)
     setModalOpen(true)
@@ -58,6 +72,7 @@ export default function Vehicules() {
   const openEdit = (v) => {
     setEditing(v)
     setForm({ ...v })
+    setErreur('')
     setPhotoFile(null)
     setPhotoPreview(v.photo_url || null)
     setModalOpen(true)
@@ -78,27 +93,48 @@ export default function Vehicules() {
   }
 
   const handleSave = async () => {
+    if (!form.marque?.trim() || !form.modele?.trim()) {
+      setErreur('La marque et le modèle sont obligatoires.')
+      return
+    }
+    setErreur('')
     setSaving(true)
     let photo_url = form.photo_url || null
 
     if (photoFile) {
       const ext = photoFile.name.split('.').pop()
       const fileName = `${Date.now()}.${ext}`
-      const { error } = await supabase.storage.from('vehicules').upload(fileName, photoFile)
-      if (!error) {
-        const { data: urlData } = supabase.storage.from('vehicules').getPublicUrl(fileName)
-        photo_url = urlData.publicUrl
+      const { error: uploadError } = await supabase.storage.from('vehicules').upload(fileName, photoFile)
+      if (uploadError) {
+        setErreur("La photo n'a pas pu être envoyée : " + uploadError.message)
+        setSaving(false)
+        return
       }
+      const { data: urlData } = supabase.storage.from('vehicules').getPublicUrl(fileName)
+      photo_url = urlData.publicUrl
     }
 
-    const payload = { ...form, photo_url }
-    if (editing) {
-      await supabase.from('vehicules').update(payload).eq('id', editing.id)
-    } else {
-      await supabase.from('vehicules').insert(payload)
+    const payload = {
+      marque: form.marque.trim(),
+      modele: form.modele.trim(),
+      annee: form.annee === '' || form.annee == null ? null : Number(form.annee),
+      immatriculation: form.immatriculation?.trim() || null,
+      statut: form.statut || 'disponible',
+      tarif_journalier: Number(form.tarif_journalier) || 0,
+      description: form.description || null,
+      photo_url,
     }
+
+    const { error } = editing
+      ? await supabase.from('vehicules').update(payload).eq('id', editing.id)
+      : await supabase.from('vehicules').insert(payload)
 
     setSaving(false)
+    if (error) {
+      setErreur("Enregistrement impossible : " + error.message)
+      return
+    }
+
     setModalOpen(false)
     setPhotoFile(null)
     setPhotoPreview(null)
@@ -142,21 +178,21 @@ export default function Vehicules() {
   )
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 md:p-6">
+      <div className="flex items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-white text-xl font-bold">Véhicules</h1>
           <p className="text-gray-400 text-xs mt-1">Gérez votre flotte de véhicules</p>
         </div>
         <button
           onClick={openAdd}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors"
+          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors flex-shrink-0"
         >
           <Plus size={16} /> Ajouter
         </button>
       </div>
 
-      <div className="flex items-center gap-2 bg-[#111e35] border border-[#1e2d45] rounded px-3 py-2 mb-5 max-w-xs">
+      <div className="flex items-center gap-2 bg-[#111e35] border border-[#1e2d45] rounded px-3 py-2 mb-5 w-full max-w-xs">
         <Search size={14} className="text-gray-500" />
         <input
           type="text"
@@ -167,12 +203,17 @@ export default function Vehicules() {
         />
       </div>
 
-        <div className="bg-[#111e35] border border-[#1e2d45] rounded-lg overflow-x-auto">
-         <table className="w-full text-sm min-w-[600px]">
+      <div className="bg-[#111e35] border border-[#1e2d45] rounded-lg overflow-x-auto">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[#1e2d45]">
-              {['Photo', 'Véhicule', 'Immatriculation', 'Année', 'Tarif/jour', 'Statut', 'Actions'].map((h) => (
-                <th key={h} className="text-left px-4 py-3 text-gray-500 text-xs font-medium">{h}</th>
+              {COLONNES.map((c) => (
+                <th
+                  key={c.label}
+                  className={`text-left px-3 md:px-4 py-3 text-gray-500 text-xs font-medium whitespace-nowrap ${c.cache ? 'hidden md:table-cell' : ''}`}
+                >
+                  {c.label}
+                </th>
               ))}
             </tr>
           </thead>
@@ -186,7 +227,7 @@ export default function Vehicules() {
                 const s = STATUS_MAP[v.statut] || { label: v.statut, variant: 'gray' }
                 return (
                   <tr key={v.id} className="border-b border-[#1e2d45] hover:bg-[#1a2745] transition-colors">
-                    <td className="px-4 py-3">
+                    <td className="px-3 md:px-4 py-3">
                       {v.photo_url ? (
                         <img src={v.photo_url} alt={v.marque} className="w-12 h-10 object-cover rounded" />
                       ) : (
@@ -195,19 +236,19 @@ export default function Vehicules() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 md:px-4 py-3">
                       <span className="text-white font-medium">{v.marque} {v.modele}</span>
                     </td>
-                    <td className="px-4 py-3 text-gray-300">{v.immatriculation}</td>
-                    <td className="px-4 py-3 text-gray-300">{v.annee}</td>
-                    <td className="px-4 py-3 text-green-400 font-medium">{v.tarif_journalier}£/j</td>
-                    <td className="px-4 py-3"><Badge label={s.label} variant={s.variant} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => openEdit(v)} className="text-gray-400 hover:text-blue-400 transition-colors p-1">
+                    <td className="px-4 py-3 text-gray-300 hidden md:table-cell">{v.immatriculation}</td>
+                    <td className="px-4 py-3 text-gray-300 hidden md:table-cell">{v.annee}</td>
+                    <td className="px-3 md:px-4 py-3 text-green-400 font-medium whitespace-nowrap">{formatPrix(v.tarif_journalier)}/j</td>
+                    <td className="px-3 md:px-4 py-3"><Badge label={s.label} variant={s.variant} /></td>
+                    <td className="px-3 md:px-4 py-3">
+                      <div className="flex items-center gap-1 md:gap-2">
+                        <button onClick={() => openEdit(v)} className="text-gray-400 hover:text-blue-400 transition-colors p-1" title="Modifier">
                           <Pencil size={14} />
                         </button>
-                        <button onClick={() => handleDelete(v.id)} className="text-gray-400 hover:text-red-400 transition-colors p-1">
+                        <button onClick={() => handleDelete(v.id)} className="text-gray-400 hover:text-red-400 transition-colors p-1" title="Supprimer">
                           <Trash2 size={14} />
                         </button>
                         <button onClick={() => openPhotos(v)} className="text-gray-400 hover:text-purple-400 transition-colors p-1" title="Galerie photos">
@@ -224,19 +265,25 @@ export default function Vehicules() {
       </div>
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Modifier le véhicule' : 'Nouveau véhicule'}>
-        <div className="grid grid-cols-2 gap-4">
+        {erreur && (
+          <div className="bg-red-900/30 border border-red-700/50 rounded px-3 py-2 text-red-400 text-xs mb-4">
+            {erreur}
+          </div>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {[
-            { key: 'marque', label: 'Marque', placeholder: 'Toyota' },
-            { key: 'modele', label: 'Modèle', placeholder: 'Corolla' },
-            { key: 'annee', label: 'Année', placeholder: '2023' },
-            { key: 'immatriculation', label: 'Immatriculation', placeholder: 'AB-123-CD' },
-            { key: 'tarif_journalier', label: 'Tarif/jour (£)', placeholder: '50' },
-          ].map(({ key, label, placeholder }) => (
+            { key: 'marque', label: 'Marque *', placeholder: 'Toyota', type: 'text' },
+            { key: 'modele', label: 'Modèle *', placeholder: 'Corolla', type: 'text' },
+            { key: 'annee', label: 'Année', placeholder: '2022', type: 'number' },
+            { key: 'immatriculation', label: 'Immatriculation', placeholder: 'AA-123-BB', type: 'text' },
+            { key: 'tarif_journalier', label: 'Tarif/jour (FCFA)', placeholder: '30000', type: 'number' },
+          ].map(({ key, label, placeholder, type }) => (
             <div key={key}>
               <label className="block text-gray-400 text-xs mb-1">{label}</label>
               <input
-                type="text"
-                value={form[key] || ''}
+                type={type}
+                inputMode={type === 'number' ? 'numeric' : undefined}
+                value={form[key] ?? ''}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                 placeholder={placeholder}
                 className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600"
@@ -266,7 +313,7 @@ export default function Vehicules() {
             className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none"
           />
           {photoPreview && (
-            <img src={photoPreview} alt="Preview" className="mt-2 w-full h-32 object-cover rounded border border-[#1e2d45]" />
+            <img src={photoPreview} alt="Aperçu" className="mt-2 w-full h-32 object-cover rounded border border-[#1e2d45]" />
           )}
         </div>
 
@@ -276,7 +323,7 @@ export default function Vehicules() {
             value={form.description || ''}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             rows={2}
-            placeholder="Informations supplémentaires..."
+            placeholder="Climatisation, boîte automatique, avec ou sans chauffeur..."
             className="w-full bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none focus:border-blue-600 resize-none"
           />
         </div>
@@ -303,7 +350,7 @@ export default function Vehicules() {
               type="file"
               accept="image/*"
               onChange={(e) => setNewPhotoFile(e.target.files[0])}
-              className="flex-1 bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none"
+              className="flex-1 min-w-0 bg-[#0d1526] border border-[#1e2d45] rounded px-3 py-2 text-white text-sm outline-none"
             />
             <button
               onClick={handleAddPhoto}
@@ -326,7 +373,7 @@ export default function Vehicules() {
                 <img src={p.url} alt="Photo" className="w-full h-28 object-cover rounded border border-[#1e2d45]" />
                 <button
                   onClick={() => handleDeletePhoto(p.id)}
-                  className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white rounded-full p-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
                 >
                   <X size={12} />
                 </button>
