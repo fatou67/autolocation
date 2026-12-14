@@ -19,14 +19,14 @@ const articles = [
   },
   {
     id: 3,
-    title: 'Offre spéciale fêtes de fin d\'année',
+    title: "Offre spéciale fêtes de fin d'année",
     desc: 'Profitez de tarifs préférentiels sur les locations de plusieurs jours pour vos déplacements en famille.',
     date: '15 novembre 2026',
   },
 ]
 
 const reviews = [
-  { id: 1, initial: 'A', color: 'bg-blue-600', nom: 'Aminata S.', text: 'Application très simple à utiliser. Je vois mes locations et mes revenus en un coup d\'œil.' },
+  { id: 1, initial: 'A', color: 'bg-blue-600', nom: 'Aminata S.', text: "Application très simple à utiliser. Je vois mes locations et mes revenus en un coup d'œil." },
   { id: 2, initial: 'I', color: 'bg-green-600', nom: 'Ibrahima D.', text: 'Interface moderne et agréable. La gestion des clients et des contrats est rapide.' },
   { id: 3, initial: 'F', color: 'bg-purple-600', nom: 'Fatima N.', text: 'Tout est centralisé et sécurisé. Les clients réservent directement depuis leur téléphone.' },
 ]
@@ -57,7 +57,7 @@ export default function Home() {
   }, [])
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col">
 
       {/* Hero */}
       <div className="px-4 md:px-8 pt-6 pb-5 border-b border-[#1e2d45]">
@@ -74,7 +74,7 @@ export default function Home() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher..."
-            className="flex-1 bg-white text-gray-800 px-3 py-2 text-sm outline-none rounded-l"
+            className="flex-1 min-w-0 bg-white text-gray-800 px-3 py-2 text-sm outline-none rounded-l"
           />
           <button className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-r transition-colors">
             <Search size={16} className="text-white" />
@@ -119,11 +119,11 @@ export default function Home() {
           <p className="text-gray-400 text-xs text-center max-w-lg mx-auto leading-relaxed mb-5">
             Consultez l'état de vos réservations et vos statistiques dans une interface épurée et transparente. Toutes vos informations essentielles, présentées avec clarté.
           </p>
-          <div className="w-full h-48 md:h-64 rounded-lg overflow-hidden border border-[#1e2d45]">
+          <div className="w-full max-w-6xl mx-auto aspect-[16/9] md:aspect-[21/9] rounded-lg overflow-hidden border border-[#1e2d45] bg-[#1a2745]">
             <img
-              src="/affiche_voiture.jpeg"
-              alt="Flotte de véhicules"
-              className="w-full h-full object-cover object-center"
+              src="/hero-image.jpg"
+              alt="Trois voitures garées devant la mer"
+              className="w-full h-full object-cover object-[center_80%]"
             />
           </div>
         </div>
@@ -151,7 +151,7 @@ export default function Home() {
         </div>
 
         {/* Avis */}
-        <div className="mb-6">
+        <div>
           <h3 className="text-white font-bold text-base text-center mb-1">
             Avis & retours utilisateurs
           </h3>

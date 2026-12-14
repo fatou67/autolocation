@@ -63,7 +63,7 @@ export default function ContratPDF({ location }) {
     doc.text(`Marque : ${location.vehicules?.marque || '—'}`, 115, 75)
     doc.text(`Modèle : ${location.vehicules?.modele || '—'}`, 115, 83)
     doc.text(`Immat. : ${location.vehicules?.immatriculation || '—'}`, 115, 91)
-    doc.text(`Tarif/jour : ${location.vehicules?.tarif_journalier || '—'}£`, 115, 99)
+    doc.text(`Tarif/jour : ${location.vehicules?.tarif_journalier || '—'}cfa`, 115, 99)
 
     // Section Détails location
     doc.setFillColor(...navyColor)
@@ -79,7 +79,7 @@ export default function ContratPDF({ location }) {
       ['Date de fin', new Date(location.date_fin).toLocaleDateString('fr-FR')],
       ['Durée', `${Math.ceil((new Date(location.date_fin) - new Date(location.date_debut)) / (1000 * 60 * 60 * 24))} jours`],
       ['Statut', location.statut?.replace('_', ' ').toUpperCase() || '—'],
-      ['Montant total', `${location.montant_total} £`],
+      ['Montant total', `${location.montant_total} cfa`],
     ]
 
     let y = 132
@@ -104,7 +104,7 @@ export default function ContratPDF({ location }) {
     doc.setTextColor(...whiteColor)
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
-    doc.text(`MONTANT TOTAL : ${location.montant_total} £`, 105, y + 15, { align: 'center' })
+    doc.text(`MONTANT TOTAL : ${location.montant_total} cfa`, 105, y + 15, { align: 'center' })
 
     // Notes
     if (location.notes) {
